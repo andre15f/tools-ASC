@@ -1,0 +1,1551 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASCII, AES S-BOX & CALCULATOR Tool</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap');
+
+  :root {
+    --bg: #0a0e17;
+    --surface: #0f1623;
+    --panel: #131d2e;
+    --border: #1e3a5f;
+    --accent: #00d4ff;
+    --accent2: #ff6b35;
+    --accent3: #39ff14;
+    --text: #c8d8f0;
+    --muted: #4a6080;
+    --highlight: #003a5c;
+    --glow: 0 0 12px rgba(0,212,255,0.4);
+    --glow2: 0 0 12px rgba(57,255,20,0.4);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+
+  header {
+    text-align: center;
+    padding: 30px 0 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+
+  header h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--accent);
+    text-shadow: var(--glow);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+  }
+
+  @media (max-width: 600px) {
+    header h1 {
+      font-size: 1.2rem;
+      letter-spacing: 2px;
+    }
+    header p {
+      font-size: 0.65rem;
+      letter-spacing: 1px;
+    }
+    .container {
+      padding: 12px;
+    }
+  }
+
+  header p {
+    color: var(--muted);
+    font-size: 0.8rem;
+    margin-top: 6px;
+    letter-spacing: 2px;
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE/Edge */
+    flex-wrap: nowrap;
+  }
+
+  .tabs::-webkit-scrollbar {
+    display: none; /* Chrome/Safari */
+  }
+
+  .tab-btn {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    padding: 10px 20px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-bottom: none;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .tab-btn.active {
+    background: var(--panel);
+    border-color: var(--border);
+    color: var(--accent);
+    border-bottom: 1px solid var(--panel);
+    margin-bottom: -1px;
+    text-shadow: var(--glow);
+  }
+
+  .tab-btn:hover:not(.active) { color: var(--text); }
+
+  @media (max-width: 600px) {
+    .tab-btn {
+      font-size: 0.6rem;
+      letter-spacing: 1px;
+      padding: 10px 14px;
+    }
+  }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* PANEL */
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  .panel-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.65rem;
+    letter-spacing: 3px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .panel-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* CONVERTER */
+  .converter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .input-group label {
+    display: block;
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+
+  .input-group input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--accent3);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1rem;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .input-group input:focus {
+    border-color: var(--accent);
+    box-shadow: var(--glow);
+  }
+
+  .input-group input.highlight-in {
+    border-color: var(--accent3);
+    box-shadow: var(--glow2);
+  }
+
+  .result-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 16px;
+    min-height: 60px;
+    font-size: 0.85rem;
+    line-height: 1.8;
+  }
+
+  .result-box .label {
+    color: var(--muted);
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-right: 8px;
+  }
+
+  .result-box .val {
+    color: var(--accent3);
+    text-shadow: var(--glow2);
+    margin-right: 20px;
+  }
+
+  /* SEARCH BAR */
+  .search-wrap {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .search-wrap input {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--accent3);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.9rem;
+    padding: 10px 14px;
+    outline: none;
+  }
+
+  .search-wrap input:focus { border-color: var(--accent); }
+
+  /* ASCII TABLE */
+  .ascii-table-wrap {
+    overflow-x: auto;
+  }
+
+  table.ascii-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.75rem;
+  }
+
+  table.ascii-tbl th {
+    background: var(--surface);
+    color: var(--accent);
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.6rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 8px 6px;
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  table.ascii-tbl td {
+    padding: 5px 6px;
+    border: 1px solid #111d2e;
+    white-space: nowrap;
+    color: var(--text);
+    transition: background 0.15s;
+  }
+
+  table.ascii-tbl tr:hover td { background: var(--highlight); }
+
+  table.ascii-tbl td.dec { color: var(--accent2); }
+  table.ascii-tbl td.hex { color: var(--accent); }
+  table.ascii-tbl td.asc { color: var(--accent3); font-weight: bold; }
+  table.ascii-tbl td.bin { color: var(--muted); font-size: 0.68rem; }
+
+  tr.found td { background: #001f3a !important; outline: 1px solid var(--accent); }
+
+  /* SBOX TABLE */
+  .sbox-wrap { overflow-x: auto; }
+
+  table.sbox-tbl {
+    border-collapse: collapse;
+    font-size: 0.72rem;
+    margin: 0 auto;
+  }
+
+  table.sbox-tbl th {
+    background: #0a1929;
+    color: var(--accent);
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.55rem;
+    letter-spacing: 1px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    text-align: center;
+  }
+
+  table.sbox-tbl td {
+    padding: 6px 10px;
+    border: 1px solid #111d2e;
+    text-align: center;
+    color: var(--text);
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: background 0.1s, color 0.1s;
+  }
+
+  table.sbox-tbl td:hover { background: var(--highlight); color: var(--accent3); }
+  table.sbox-tbl td.sbox-hi { background: #003a5c !important; color: var(--accent) !important; box-shadow: var(--glow); }
+  table.sbox-tbl td.sbox-result { background: #002200 !important; color: var(--accent3) !important; text-shadow: var(--glow2); font-weight: bold; }
+
+  table.sbox-tbl th.row-hi { color: var(--accent3); text-shadow: var(--glow2); }
+  table.sbox-tbl th.col-hi { color: var(--accent3); text-shadow: var(--glow2); }
+
+  .sbox-lookup {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  .sbox-lookup .input-group { flex: 0 0 auto; min-width: 140px; }
+
+  .sbox-result-display {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 12px 20px;
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    flex-wrap: wrap;
+    font-size: 0.85rem;
+  }
+
+  .sbox-result-display .big {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.6rem;
+    color: var(--accent3);
+    text-shadow: var(--glow2);
+  }
+
+  /* ENCODE/DECODE */
+  .encode-area textarea {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--accent3);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.85rem;
+    padding: 12px;
+    outline: none;
+    resize: vertical;
+    min-height: 80px;
+  }
+
+  .encode-area textarea:focus { border-color: var(--accent); }
+
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    margin: 12px 0;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.6rem;
+    letter-spacing: 2px;
+    padding: 10px 18px;
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.2s;
+  }
+
+  .btn:hover { background: var(--highlight); box-shadow: var(--glow); }
+  .btn.active-btn { background: var(--highlight); }
+
+  .output-code {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 14px;
+    min-height: 60px;
+    font-size: 0.8rem;
+    word-break: break-all;
+    color: var(--accent);
+    white-space: pre-wrap;
+  }
+
+  .badge {
+    display: inline-block;
+    background: var(--highlight);
+    color: var(--accent);
+    font-size: 0.6rem;
+    letter-spacing: 1px;
+    padding: 2px 8px;
+    border: 1px solid var(--border);
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+
+/* ============================
+   PROGRAMMER CALCULATOR STYLES
+   ============================ */
+/* ============================
+   PROGRAMMER CALCULATOR STYLES
+   ============================ */
+
+/* Calculator wrapper */
+.calc-wrapper {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 0 4px 30px;
+}
+
+/* Display Area */
+.calc-display {
+  background: #000;
+  border: 1px solid var(--border);
+  border-radius: 6px 6px 0 0;
+  padding: 16px 20px 12px;
+  min-height: 140px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  position: relative;
+  overflow: hidden;
+}
+
+.calc-display::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at top right, rgba(255,165,0,0.04) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+.calc-expr {
+  color: #555;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.75rem;
+  text-align: right;
+  min-height: 18px;
+  word-break: break-all;
+  letter-spacing: 1px;
+}
+
+.calc-main-val {
+  color: #fff;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 3.4rem;
+  font-weight: 400;
+  text-align: right;
+  line-height: 1;
+  margin: 8px 0 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.calc-main-val.small-text {
+  font-size: 1.8rem;
+}
+
+/* Base display rows */
+.calc-bases {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #1a1a1a;
+}
+
+.calc-base-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.72rem;
+  color: #555;
+  line-height: 1.4;
+  padding: 1px 0;
+}
+
+.calc-base-row.active-base {
+  color: #fff;
+  position: relative;
+}
+
+.calc-base-row.active-base::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 80%;
+  background: #f90;
+  border-radius: 2px;
+}
+
+.calc-base-label {
+  width: 30px;
+  text-align: left;
+  font-size: 0.65rem;
+  letter-spacing: 1px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.calc-base-val {
+  flex: 1;
+  word-break: break-all;
+  font-size: 0.68rem;
+  line-height: 1.5;
+}
+
+/* Button grid */
+.calc-pad {
+  background: #000;
+  border: 1px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 6px 6px;
+  padding: 12px 10px 16px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 9px;
+}
+
+/* Base button styles */
+.cb {
+  border: none;
+  border-radius: 50%;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.12s ease;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+  width: 100%;
+  min-width: 0;
+  letter-spacing: 0;
+}
+
+/* Zero button - spans 2 columns */
+.cb.zero {
+  border-radius: 40px;
+  aspect-ratio: unset;
+  grid-column: span 2;
+  justify-content: flex-start;
+  padding-left: 28px;
+}
+
+/* Digit buttons - dark gray */
+.cb.digit {
+  background: #333;
+  color: #fff;
+}
+.cb.digit:hover { background: #3d3d3d; }
+.cb.digit:active { background: #2a2a2a; transform: scale(0.94); }
+.cb.digit.inactive {
+  background: #1c1c1c;
+  color: #444;
+  cursor: not-allowed;
+}
+
+/* Operator buttons - orange */
+.cb.op {
+  background: #f90;
+  color: #fff;
+}
+.cb.op:hover { background: #ffaa1a; }
+.cb.op:active { background: #e08800; transform: scale(0.94); }
+
+/* Logic/Bitwise buttons - light gray */
+.cb.logic {
+  background: #555;
+  color: #fff;
+  font-size: 0.78rem;
+}
+.cb.logic:hover { background: #666; }
+.cb.logic:active { background: #444; transform: scale(0.94); }
+
+/* Del button - orange */
+.cb.del {
+  background: #f90;
+  color: #fff;
+  font-size: 0.82rem;
+}
+.cb.del:hover { background: #ffaa1a; }
+.cb.del:active { background: #e08800; transform: scale(0.94); }
+
+/* Clear button - orange */
+.cb.clear {
+  background: #f90;
+  color: #fff;
+  font-size: 0.85rem;
+}
+.cb.clear:hover { background: #ffaa1a; }
+.cb.clear:active { background: #e08800; transform: scale(0.94); }
+
+/* Equals button - orange */
+.cb.eq {
+  background: #f90;
+  color: #fff;
+  font-size: 1.1rem;
+}
+.cb.eq:hover { background: #ffaa1a; }
+.cb.eq:active { background: #e08800; transform: scale(0.94); }
+
+/* +/- button */
+.cb.sign {
+  background: #333;
+  color: #fff;
+}
+.cb.sign:hover { background: #3d3d3d; }
+.cb.sign:active { background: #2a2a2a; transform: scale(0.94); }
+
+/* Hex digit buttons A-F */
+.cb.hexdig {
+  background: #333;
+  color: #fff;
+}
+.cb.hexdig:hover { background: #3d3d3d; }
+.cb.hexdig:active { background: #2a2a2a; transform: scale(0.94); }
+.cb.hexdig.inactive {
+  background: #1c1c1c;
+  color: #444;
+  cursor: not-allowed;
+}
+
+/* Base mode selector */
+.calc-base-selector {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+  justify-content: center;
+}
+
+.base-sel-btn {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.58rem;
+  letter-spacing: 2px;
+  padding: 6px 14px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  cursor: pointer;
+  text-transform: uppercase;
+  transition: all 0.15s;
+  border-radius: 4px;
+}
+.base-sel-btn.active {
+  background: var(--highlight);
+  border-color: #f90;
+  color: #f90;
+  text-shadow: 0 0 8px rgba(255,153,0,0.5);
+}
+.base-sel-btn:hover:not(.active) { color: var(--text); border-color: var(--text); }
+
+/* Keyboard shortcut hint */
+.calc-hint {
+  text-align: center;
+  font-size: 0.6rem;
+  color: var(--muted);
+  letter-spacing: 1px;
+  margin-top: 10px;
+}
+
+/* Responsive tweaks */
+@media (max-width: 420px) {
+  .calc-main-val { font-size: 2.6rem; }
+  .calc-pad { gap: 7px; padding: 10px 8px 14px; }
+  .cb { font-size: 0.9rem; }
+}
+
+@media (max-width: 340px) {
+  .calc-main-val { font-size: 2rem; }
+  .calc-pad { gap: 5px; padding: 8px 6px 12px; }
+  .cb { font-size: 0.8rem; }
+  .cb.logic { font-size: 0.68rem; }
+}
+
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>ASCII, AES S-BOX &amp; CALCULATOR</h1>
+    <p>Decimal · Binary · Octal · Hex · ASCII · Byte Substitution Table</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('ascii')">ASCII Table</button>
+    <button class="tab-btn" onclick="switchTab('sbox')">AES S-BOX</button>
+    <button class="tab-btn" onclick="switchTab('converter')">Converter</button>
+    <button class="tab-btn" onclick="switchTab('encode')">Encode / Decode</button>
+    <button class="tab-btn" onclick="switchTab('calc')">Calculator</button>
+  </div>
+
+  <!-- ===== ASCII TAB ===== -->
+  <div id="tab-ascii" class="tab-content active">
+    <div class="panel">
+      <div class="panel-title">Search ASCII</div>
+      <div class="search-wrap">
+        <input type="text" id="ascii-search" placeholder="Cari desimal / hex / karakter / nama..." oninput="filterASCII(this.value)">
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">ASCII Conversion Chart <span class="badge">0–127</span></div>
+      <div class="ascii-table-wrap">
+        <table class="ascii-tbl" id="ascii-tbl">
+          <thead>
+            <tr>
+              <th>Dec</th><th>Binary</th><th>Oct</th><th>Hex</th><th>ASCII</th>
+            </tr>
+          </thead>
+          <tbody id="ascii-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SBOX TAB ===== -->
+  <div id="tab-sbox" class="tab-content">
+    <div class="panel">
+      <div class="panel-title">Lookup S-BOX</div>
+      <div class="sbox-lookup">
+        <div class="input-group">
+          <label>Input Byte (Hex)</label>
+          <input type="text" id="sbox-in" maxlength="2" placeholder="e.g. 53" oninput="lookupSbox(this.value)">
+        </div>
+        <div>
+          <div class="sbox-result-display" id="sbox-result-display">
+            <span class="label" style="color:var(--muted);font-size:.65rem;letter-spacing:2px;">RESULT</span>
+            <span class="big" id="sbox-result-val">--</span>
+            <span id="sbox-result-info" style="color:var(--muted);font-size:.75rem;"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">S-BOX Byte Substitution Table</div>
+      <div class="sbox-wrap">
+        <table class="sbox-tbl" id="sbox-tbl"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== CONVERTER TAB ===== -->
+  <div id="tab-converter" class="tab-content">
+    <div class="panel">
+      <div class="panel-title">Number Base Converter</div>
+      <div class="converter-grid">
+        <div class="input-group">
+          <label>Decimal</label>
+          <input type="text" id="c-dec" placeholder="0–127" oninput="convertFrom('dec',this.value)">
+        </div>
+        <div class="input-group">
+          <label>Binary</label>
+          <input type="text" id="c-bin" placeholder="00000000" oninput="convertFrom('bin',this.value)">
+        </div>
+        <div class="input-group">
+          <label>Octal</label>
+          <input type="text" id="c-oct" placeholder="000" oninput="convertFrom('oct',this.value)">
+        </div>
+        <div class="input-group">
+          <label>Hex</label>
+          <input type="text" id="c-hex" placeholder="00" oninput="convertFrom('hex',this.value)">
+        </div>
+        <div class="input-group">
+          <label>ASCII Char</label>
+          <input type="text" id="c-asc" maxlength="1" placeholder="A" oninput="convertFrom('asc',this.value)">
+        </div>
+      </div>
+      <div class="result-box" id="c-result">Masukkan nilai untuk memulai konversi...</div>
+    </div>
+  </div>
+
+  <!-- ===== ENCODE/DECODE TAB ===== -->
+  <div id="tab-encode" class="tab-content">
+    <div class="panel">
+      <div class="panel-title">Text ↔ Hex / Binary / Decimal</div>
+      <div class="encode-area">
+        <div class="input-group" style="margin-bottom:12px">
+          <label>Input Teks</label>
+          <textarea id="enc-input" placeholder="Ketik teks di sini..."></textarea>
+        </div>
+        <div class="btn-row">
+          <button class="btn" onclick="encode('hex')">→ HEX</button>
+          <button class="btn" onclick="encode('bin')">→ BINARY</button>
+          <button class="btn" onclick="encode('dec')">→ DECIMAL</button>
+          <button class="btn" onclick="encode('oct')">→ OCTAL</button>
+          <button class="btn" onclick="sboxEncode()">→ S-BOX</button>
+          <button class="btn" onclick="decodeInput()">DECODE ←</button>
+          <button class="btn" onclick="clearEnc()" style="border-color:var(--accent2);color:var(--accent2)">CLEAR</button>
+        </div>
+        <div class="input-group">
+          <label>Output <span id="enc-mode-label" class="badge">HEX</span></label>
+          <div class="output-code" id="enc-output">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- ===== CALCULATOR TAB ===== -->
+  <div id="tab-calc" class="tab-content">
+    <div class="panel">
+      <div class="panel-title">Programmer Calculator</div>
+      <div class="calc-auto-build"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ======== ASCII DATA ========
+const ASCII_NAMES = {
+  0:'NUL',1:'SOH',2:'STX',3:'ETX',4:'EOT',5:'ENQ',6:'ACK',7:'BEL',
+  8:'BS',9:'HT',10:'LF',11:'VT',12:'FF',13:'CR',14:'SO',15:'SI',
+  16:'DLE',17:'DC1',18:'DC2',19:'DC3',20:'DC4',21:'NAK',22:'SYN',23:'ETB',
+  24:'CAN',25:'EM',26:'SUB',27:'ESC',28:'FS',29:'GS',30:'RS',31:'US',
+  32:'SP',127:'DEL'
+};
+
+function asciiChar(n) {
+  if (n in ASCII_NAMES) return ASCII_NAMES[n];
+  if (n >= 33 && n <= 126) return String.fromCharCode(n);
+  return '';
+}
+
+function buildASCIITable() {
+  const tbody = document.getElementById('ascii-tbody');
+  let html = '';
+  for (let i = 0; i <= 127; i++) {
+    const bin = i.toString(2).padStart(8,'0');
+    const oct = i.toString(8).padStart(3,'0');
+    const hex = i.toString(16).toUpperCase().padStart(2,'0');
+    const asc = asciiChar(i);
+    html += `<tr data-dec="${i}" data-hex="${hex}" data-asc="${asc.toLowerCase()}">
+      <td class="dec">${i}</td>
+      <td class="bin">${bin}</td>
+      <td>${oct}</td>
+      <td class="hex">${hex}</td>
+      <td class="asc">${asc}</td>
+    </tr>`;
+  }
+  tbody.innerHTML = html;
+}
+
+function filterASCII(q) {
+  q = q.trim().toLowerCase();
+  const rows = document.querySelectorAll('#ascii-tbody tr');
+  rows.forEach(row => {
+    const dec = row.dataset.dec;
+    const hex = row.dataset.hex.toLowerCase();
+    const asc = row.dataset.asc;
+    const tds = row.querySelectorAll('td');
+    const bin = tds[1].textContent;
+    const oct = tds[2].textContent;
+    const match = !q || dec === q || hex === q || asc === q ||
+      bin.includes(q) || oct === q ||
+      tds[4].textContent.toLowerCase().includes(q);
+    row.style.display = match ? '' : 'none';
+    row.classList.toggle('found', q && match);
+  });
+}
+
+// ======== S-BOX DATA (AES standard) ========
+const SBOX = [
+  [0x63,0x7c,0x77,0x7b,0xf2,0x6b,0x6f,0xc5,0x30,0x01,0x67,0x2b,0xfe,0xd7,0xab,0x76],
+  [0xca,0x82,0xc9,0x7d,0xfa,0x59,0x47,0xf0,0xad,0xd4,0xa2,0xaf,0x9c,0xa4,0x72,0xc0],
+  [0xb7,0xfd,0x93,0x26,0x36,0x3f,0xf7,0xcc,0x34,0xa5,0xe5,0xf1,0x71,0xd8,0x31,0x15],
+  [0x04,0xc7,0x23,0xc3,0x18,0x96,0x05,0x9a,0x07,0x12,0x80,0xe2,0xeb,0x27,0xb2,0x75],
+  [0x09,0x83,0x2c,0x1a,0x1b,0x6e,0x5a,0xa0,0x52,0x3b,0xd6,0xb3,0x29,0xe3,0x2f,0x84],
+  [0x53,0xd1,0x00,0xed,0x20,0xfc,0xb1,0x5b,0x6a,0xcb,0xbe,0x39,0x4a,0x4c,0x58,0xcf],
+  [0xd0,0xef,0xaa,0xfb,0x43,0x4d,0x33,0x85,0x45,0xf9,0x02,0x7f,0x50,0x3c,0x9f,0xa8],
+  [0x51,0xa3,0x40,0x8f,0x92,0x9d,0x38,0xf5,0xbc,0xb6,0xda,0x21,0x10,0xff,0xf3,0xd2],
+  [0xcd,0x0c,0x13,0xec,0x5f,0x97,0x44,0x17,0xc4,0xa7,0x7e,0x3d,0x64,0x5d,0x19,0x73],
+  [0x60,0x81,0x4f,0xdc,0x22,0x2a,0x90,0x88,0x46,0xee,0xb8,0x14,0xde,0x5e,0x0b,0xdb],
+  [0xe0,0x32,0x3a,0x0a,0x49,0x06,0x24,0x5c,0xc2,0xd3,0xac,0x62,0x91,0x95,0xe4,0x79],
+  [0xe7,0xc8,0x37,0x6d,0x8d,0xd5,0x4e,0xa9,0x6c,0x56,0xf4,0xea,0x65,0x7a,0xae,0x08],
+  [0xba,0x78,0x25,0x2e,0x1c,0xa6,0xb4,0xc6,0xe8,0xdd,0x74,0x1f,0x4b,0xbd,0x8b,0x8a],
+  [0x70,0x3e,0xb5,0x66,0x48,0x03,0xf6,0x0e,0x61,0x35,0x57,0xb9,0x86,0xc1,0x1d,0x9e],
+  [0xe1,0xf8,0x98,0x11,0x69,0xd9,0x8e,0x94,0x9b,0x1e,0x87,0xe9,0xce,0x55,0x28,0xdf],
+  [0x8c,0xa1,0x89,0x0d,0xbf,0xe6,0x42,0x68,0x41,0x99,0x2d,0x0f,0xb0,0x54,0xbb,0x16]
+];
+
+function h(v) { return v.toString(16).padStart(2,'0'); }
+
+function buildSboxTable() {
+  const tbl = document.getElementById('sbox-tbl');
+  const cols = ['0','1','2','3','4','5','6','7','8','9','a','b','c','d','e','f'];
+  let html = '<thead><tr><th>x \\ y</th>';
+  cols.forEach(c => html += `<th id="sbox-ch-${c}">${c}</th>`);
+  html += '</tr></thead><tbody>';
+  for (let r = 0; r < 16; r++) {
+    html += `<tr><th id="sbox-rh-${r.toString(16)}">${r.toString(16)}</th>`;
+    for (let c = 0; c < 16; c++) {
+      const val = h(SBOX[r][c]);
+      html += `<td id="sbox-cell-${r.toString(16)}${c.toString(16)}" onclick="clickSbox('${r.toString(16)}${c.toString(16)}')">${val}</td>`;
+    }
+    html += '</tr>';
+  }
+  html += '</tbody>';
+  tbl.innerHTML = html;
+}
+
+let lastSboxRow = null, lastSboxCol = null;
+
+function clearSboxHighlight() {
+  if (lastSboxRow !== null) {
+    const rh = document.getElementById(`sbox-rh-${lastSboxRow}`);
+    const ch = document.getElementById(`sbox-ch-${lastSboxCol}`);
+    const cell = document.getElementById(`sbox-cell-${lastSboxRow}${lastSboxCol}`);
+    if(rh) rh.classList.remove('row-hi');
+    if(ch) ch.classList.remove('col-hi');
+    if(cell) cell.classList.remove('sbox-result');
+    // clear row/col highlights
+    for(let i=0;i<16;i++){
+      const ri = i.toString(16);
+      const c2 = document.getElementById(`sbox-cell-${lastSboxRow}${ri}`);
+      const c3 = document.getElementById(`sbox-cell-${ri}${lastSboxCol}`);
+      if(c2) c2.classList.remove('sbox-hi');
+      if(c3) c3.classList.remove('sbox-hi');
+    }
+  }
+}
+
+function highlightSbox(row, col) {
+  clearSboxHighlight();
+  lastSboxRow = row; lastSboxCol = col;
+  const rh = document.getElementById(`sbox-rh-${row}`);
+  const ch = document.getElementById(`sbox-ch-${col}`);
+  const cell = document.getElementById(`sbox-cell-${row}${col}`);
+  if(rh) rh.classList.add('row-hi');
+  if(ch) ch.classList.add('col-hi');
+  if(cell) cell.classList.add('sbox-result');
+  for(let i=0;i<16;i++){
+    const ri = i.toString(16);
+    if(ri !== col) {
+      const c2 = document.getElementById(`sbox-cell-${row}${ri}`);
+      if(c2) c2.classList.add('sbox-hi');
+    }
+    if(ri !== row) {
+      const c3 = document.getElementById(`sbox-cell-${ri}${col}`);
+      if(c3) c3.classList.add('sbox-hi');
+    }
+  }
+}
+
+function lookupSbox(val) {
+  val = val.trim().replace(/^0x/i,'').toLowerCase();
+  if (val.length === 0) {
+    document.getElementById('sbox-result-val').textContent = '--';
+    document.getElementById('sbox-result-info').textContent = '';
+    clearSboxHighlight();
+    return;
+  }
+  if (!/^[0-9a-f]{1,2}$/.test(val)) return;
+  const byte = parseInt(val, 16);
+  const row = (byte >> 4) & 0xf;
+  const col = byte & 0xf;
+  const out = SBOX[row][col];
+  const rowH = row.toString(16);
+  const colH = col.toString(16);
+  highlightSbox(rowH, colH);
+  document.getElementById('sbox-result-val').textContent = h(out).toUpperCase();
+  document.getElementById('sbox-result-info').innerHTML =
+    `<span style="color:var(--muted)">IN:</span> ${h(byte).toUpperCase()} &nbsp;
+     <span style="color:var(--muted)">ROW:</span> ${rowH.toUpperCase()} &nbsp;
+     <span style="color:var(--muted)">COL:</span> ${colH.toUpperCase()} &nbsp;
+     <span style="color:var(--muted)">DEC:</span> ${out}`;
+}
+
+function clickSbox(rc) {
+  document.getElementById('sbox-in').value = rc;
+  lookupSbox(rc);
+}
+
+// ======== CONVERTER ========
+function convertFrom(src, val) {
+  val = val.trim();
+  let dec = NaN;
+  try {
+    if (src === 'dec') dec = parseInt(val, 10);
+    else if (src === 'bin') dec = parseInt(val, 2);
+    else if (src === 'oct') dec = parseInt(val, 8);
+    else if (src === 'hex') dec = parseInt(val, 16);
+    else if (src === 'asc') dec = val.charCodeAt(0);
+  } catch(e) {}
+
+  if (isNaN(dec) || dec < 0) {
+    document.getElementById('c-result').innerHTML = 'Nilai tidak valid.';
+    return;
+  }
+
+  const fields = { dec, bin: dec.toString(2), oct: dec.toString(8), hex: dec.toString(16).toUpperCase() };
+  if (src !== 'dec') document.getElementById('c-dec').value = dec;
+  if (src !== 'bin') document.getElementById('c-bin').value = fields.bin.padStart(8,'0');
+  if (src !== 'oct') document.getElementById('c-oct').value = fields.oct.padStart(3,'0');
+  if (src !== 'hex') document.getElementById('c-hex').value = fields.hex.padStart(2,'0');
+  if (src !== 'asc') document.getElementById('c-asc').value = dec >= 32 && dec <= 126 ? String.fromCharCode(dec) : '';
+
+  const ascName = asciiChar(dec) || (dec > 127 ? '(extended)' : '?');
+  const sboxVal = dec <= 0xff ? h(SBOX[dec>>4][dec&0xf]).toUpperCase() : 'N/A';
+
+  document.getElementById('c-result').innerHTML =
+    `<span class="label">DEC</span><span class="val">${dec}</span>` +
+    `<span class="label">BIN</span><span class="val">${fields.bin.padStart(8,'0')}</span>` +
+    `<span class="label">OCT</span><span class="val">${fields.oct.padStart(3,'0')}</span>` +
+    `<span class="label">HEX</span><span class="val">0x${fields.hex.padStart(2,'0')}</span>` +
+    `<span class="label">ASCII</span><span class="val">${ascName}</span>` +
+    `<span class="label">S-BOX</span><span class="val">${sboxVal}</span>`;
+}
+
+// ======== ENCODE/DECODE ========
+let encMode = 'hex';
+
+function encode(mode) {
+  encMode = mode;
+  document.getElementById('enc-mode-label').textContent = mode.toUpperCase();
+  const txt = document.getElementById('enc-input').value;
+  let out = '';
+  for (let i = 0; i < txt.length; i++) {
+    const c = txt.charCodeAt(i);
+    if (mode === 'hex') out += h(c).toUpperCase() + ' ';
+    else if (mode === 'bin') out += c.toString(2).padStart(8,'0') + ' ';
+    else if (mode === 'dec') out += c + ' ';
+    else if (mode === 'oct') out += c.toString(8).padStart(3,'0') + ' ';
+  }
+  document.getElementById('enc-output').textContent = out.trim() || '—';
+}
+
+function sboxEncode() {
+  encMode = 'sbox';
+  document.getElementById('enc-mode-label').textContent = 'S-BOX';
+  const txt = document.getElementById('enc-input').value;
+  let out = '';
+  for (let i = 0; i < txt.length; i++) {
+    const c = txt.charCodeAt(i) & 0xff;
+    out += h(SBOX[c>>4][c&0xf]).toUpperCase() + ' ';
+  }
+  document.getElementById('enc-output').textContent = out.trim() || '—';
+}
+
+function decodeInput() {
+  const raw = document.getElementById('enc-input').value.trim();
+  const tokens = raw.split(/[\s,]+/).filter(Boolean);
+  let result = '';
+  for (const t of tokens) {
+    let dec = NaN;
+    if (/^[01]{8}$/.test(t)) dec = parseInt(t, 2);
+    else if (/^[0-9]{1,3}$/.test(t) && parseInt(t,10) <= 127) dec = parseInt(t,10);
+    else if (/^[0-9a-fA-F]{2}$/.test(t)) dec = parseInt(t, 16);
+    else if (/^[0-7]{3}$/.test(t)) dec = parseInt(t, 8);
+    if (!isNaN(dec) && dec >= 0 && dec <= 127) result += String.fromCharCode(dec);
+  }
+  document.getElementById('enc-mode-label').textContent = 'DECODE';
+  document.getElementById('enc-output').textContent = result || '(Tidak dapat didekode)';
+}
+
+function clearEnc() {
+  document.getElementById('enc-input').value = '';
+  document.getElementById('enc-output').textContent = '—';
+  document.getElementById('enc-mode-label').textContent = 'HEX';
+}
+
+// ======== TABS ========
+function switchTab(id) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ======== INIT ========
+buildASCIITable();
+buildSboxTable();
+</script>
+</script>
+
+<script>
+/* ============================
+   PROGRAMMER CALCULATOR LOGIC
+   ============================ */
+
+(function () {
+  'use strict';
+
+  // ── State ──────────────────────────────────────────────────────────────────
+  const C = {
+    current:     BigInt(0),   // current value on display
+    stored:      BigInt(0),   // left-hand operand
+    op:          null,         // pending operator string
+    justOp:      false,        // true right after pressing an operator
+    justEq:      false,        // true right after pressing =
+    base:        16,           // display base: 16, 10, 8, 2
+    wordSize:    64,           // bit width (future: 8/16/32/64)
+    newInput:    true,         // next digit press starts fresh value
+    expr:        '',           // expression string shown above
+    memory:      BigInt(0),
+  };
+
+  // ── DOM refs ───────────────────────────────────────────────────────────────
+  const DOM = {
+    mainVal:  () => document.getElementById('calc-main-val'),
+    expr:     () => document.getElementById('calc-expr-display'),
+    hexRow:   () => document.getElementById('calc-base-hex'),
+    decRow:   () => document.getElementById('calc-base-dec'),
+    binRow:   () => document.getElementById('calc-base-bin'),
+    hexVal:   () => document.getElementById('calc-hex-val'),
+    decVal:   () => document.getElementById('calc-dec-val'),
+    binVal:   () => document.getElementById('calc-bin-val'),
+  };
+
+  // ── Helpers ────────────────────────────────────────────────────────────────
+  function mask(v) {
+    // keep to unsigned 64-bit range
+    const bits = BigInt(C.wordSize);
+    const mod  = BigInt(1) << bits;
+    v = ((v % mod) + mod) % mod;
+    return v;
+  }
+
+  function toSigned(v) {
+    const bits = BigInt(C.wordSize);
+    const half = BigInt(1) << (bits - BigInt(1));
+    v = mask(v);
+    if (v >= half) v = v - (BigInt(1) << bits);
+    return v;
+  }
+
+  function fmtBin(v) {
+    v = mask(v);
+    const s = v.toString(2).padStart(C.wordSize, '0');
+    // group into nibbles separated by spaces
+    return s.replace(/(.{4})(?=.)/g, '$1 ');
+  }
+
+  function fmtHex(v) {
+    v = mask(v);
+    return v.toString(16).toUpperCase();
+  }
+
+  function fmtDec(v) {
+    // show signed decimal
+    return toSigned(v).toString(10);
+  }
+
+  function fmtOct(v) {
+    v = mask(v);
+    return v.toString(8);
+  }
+
+  function displayVal(v) {
+    switch (C.base) {
+      case 16: return fmtHex(v);
+      case 10: return fmtDec(v);
+      case 8:  return fmtOct(v);
+      case 2:  return fmtBin(v);
+      default: return fmtHex(v);
+    }
+  }
+
+  function baseLabel() {
+    switch (C.base) {
+      case 16: return 'HEX';
+      case 10: return 'DEC';
+      case 8:  return 'OCT';
+      case 2:  return 'BIN';
+    }
+  }
+
+  function opSymbol(op) {
+    const sym = { '+': '+', '-': '−', '*': '×', '/': '÷',
+                  'and': 'AND', 'or': 'OR', 'xor': 'XOR' };
+    return sym[op] || op;
+  }
+
+  // ── Render ─────────────────────────────────────────────────────────────────
+  function render() {
+    const v = C.current;
+
+    // main display value
+    const mainEl = DOM.mainVal();
+    const txt = displayVal(v);
+    mainEl.textContent = txt;
+    mainEl.className = 'calc-main-val' + (txt.length > 12 ? ' small-text' : '');
+
+    // expression line
+    DOM.expr().textContent = C.expr;
+
+    // base rows
+    const hexV = fmtHex(v);
+    const decV = fmtDec(v);
+    const binV = fmtBin(v);
+
+    DOM.hexVal().textContent = hexV;
+    DOM.decVal().textContent = decV;
+    DOM.binVal().textContent = binV;
+
+    // active base highlight
+    DOM.hexRow().classList.toggle('active-base', C.base === 16);
+    DOM.decRow().classList.toggle('active-base', C.base === 10);
+    DOM.binRow().classList.toggle('active-base', C.base === 2);
+
+    // dim unavailable digit buttons
+    updateButtonStates();
+  }
+
+  function updateButtonStates() {
+    // digits 0-9
+    const dec = C.base;
+    const hexLetters = ['A','B','C','D','E','F'];
+
+    document.querySelectorAll('.cb.digit').forEach(btn => {
+      const d = parseInt(btn.dataset.digit, 10);
+      const avail = d < dec || dec === 16;
+      btn.classList.toggle('inactive', !avail);
+      btn.disabled = !avail;
+    });
+
+    document.querySelectorAll('.cb.hexdig').forEach(btn => {
+      const avail = dec === 16;
+      btn.classList.toggle('inactive', !avail);
+      btn.disabled = !avail;
+    });
+
+    // base selector buttons
+    document.querySelectorAll('.base-sel-btn').forEach(btn => {
+      btn.classList.toggle('active', parseInt(btn.dataset.base, 10) === C.base);
+    });
+  }
+
+  // ── Input handling ─────────────────────────────────────────────────────────
+  function pressDigit(d) {
+    // d is a string character (0-9, A-F)
+    const val = parseInt(d, 16); // works for 0-F
+    if (val >= C.base) return; // ignore unavailable digits
+
+    if (C.newInput) {
+      C.current = BigInt(val);
+      C.newInput = false;
+    } else {
+      // append digit in current base
+      const base = BigInt(C.base);
+      let cur = mask(C.current);
+      cur = cur * base + BigInt(val);
+      C.current = mask(cur);
+    }
+    C.justEq = false;
+    render();
+  }
+
+  function pressOp(op) {
+    if (!C.justOp && C.op !== null && !C.newInput) {
+      // chain operations
+      compute();
+    }
+    C.stored = C.current;
+    C.op = op;
+    C.newInput = true;
+    C.justOp  = true;
+    C.expr    = displayVal(C.current) + ' ' + opSymbol(op);
+    render();
+  }
+
+  function compute() {
+    if (C.op === null) return;
+    const a = C.stored;
+    const b = C.current;
+    let result;
+    try {
+      switch (C.op) {
+        case '+':   result = mask(a + b); break;
+        case '-':   result = mask(a - b); break;
+        case '*':   result = mask(a * b); break;
+        case '/':
+          if (b === BigInt(0)) { C.expr = 'Error: ÷0'; C.current = BigInt(0); C.op = null; C.newInput = true; render(); return; }
+          result = mask(toSigned(a) / toSigned(b)); break;
+        case 'and': result = mask(a & b); break;
+        case 'or':  result = mask(a | b); break;
+        case 'xor': result = mask(a ^ b); break;
+        default:    result = b;
+      }
+    } catch(e) {
+      result = BigInt(0);
+    }
+    const lhs = displayVal(C.stored);
+    const rhs = displayVal(b);
+    C.expr    = lhs + ' ' + opSymbol(C.op) + ' ' + rhs + ' =';
+    C.current = result;
+    C.op      = null;
+    C.newInput = true;
+    C.justEq  = true;
+  }
+
+  function pressEquals() {
+    if (C.op === null) return;
+    compute();
+    render();
+  }
+
+  function pressDelete() {
+    if (C.newInput) return;
+    const s = displayVal(C.current);
+    if (s.length <= 1) {
+      C.current = BigInt(0);
+      C.newInput = true;
+    } else {
+      // remove last char and re-parse
+      const ns = s.replace(/\s/g,'').slice(0, -1);
+      try {
+        C.current = mask(BigInt('0x' + (C.base === 16 ? ns : parseInt(ns, C.base).toString(16) || '0')));
+      } catch(_) {
+        // fallback: parse directly
+        try { C.current = BigInt(parseInt(ns, C.base)); } catch(__) { C.current = BigInt(0); }
+      }
+    }
+    render();
+  }
+
+  function pressClear() {
+    C.current  = BigInt(0);
+    C.stored   = BigInt(0);
+    C.op       = null;
+    C.newInput = true;
+    C.justOp   = false;
+    C.justEq   = false;
+    C.expr     = '';
+    render();
+  }
+
+  function pressSign() {
+    // two's complement negate
+    C.current = mask(-C.current);
+    C.newInput = false;
+    render();
+  }
+
+  function pressNot() {
+    C.current = mask(~C.current);
+    C.newInput = false;
+    render();
+  }
+
+  function pressRoL() {
+    const bits = BigInt(C.wordSize);
+    const mod  = BigInt(1) << bits;
+    let v = mask(C.current);
+    // rotate left 1
+    const msb = (v >> (bits - BigInt(1))) & BigInt(1);
+    v = ((v << BigInt(1)) | msb) & (mod - BigInt(1));
+    C.current = v;
+    C.newInput = false;
+    render();
+  }
+
+  function pressRoR() {
+    const bits = BigInt(C.wordSize);
+    const mod  = BigInt(1) << bits;
+    let v = mask(C.current);
+    // rotate right 1
+    const lsb = v & BigInt(1);
+    v = (v >> BigInt(1)) | (lsb << (bits - BigInt(1)));
+    v = v & (mod - BigInt(1));
+    C.current = v;
+    C.newInput = false;
+    render();
+  }
+
+  function switchBase(base) {
+    C.base = base;
+    // if current display had been mid-input in another base, just re-render
+    C.newInput = true;
+    render();
+  }
+
+  // ── Keyboard support ───────────────────────────────────────────────────────
+  function handleKey(e) {
+    // Don't intercept when user is typing in input fields (other tabs)
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+    // Only handle if calculator tab is active
+    const calcTab = document.getElementById('tab-calc');
+    if (!calcTab || !calcTab.classList.contains('active')) return;
+
+    const k = e.key;
+
+    if (k >= '0' && k <= '9') { e.preventDefault(); pressDigit(k); return; }
+    if ('abcdefABCDEF'.includes(k) && k.length === 1) { e.preventDefault(); pressDigit(k.toUpperCase()); return; }
+    if (k === '+') { e.preventDefault(); pressOp('+'); return; }
+    if (k === '-') { e.preventDefault(); pressOp('-'); return; }
+    if (k === '*') { e.preventDefault(); pressOp('*'); return; }
+    if (k === '/') { e.preventDefault(); pressOp('/'); return; }
+    if (k === 'Enter' || k === '=') { e.preventDefault(); pressEquals(); return; }
+    if (k === 'Backspace') { e.preventDefault(); pressDelete(); return; }
+    if (k === 'Escape' || k === 'c' || k === 'C') { e.preventDefault(); pressClear(); return; }
+    if (k === '~') { e.preventDefault(); pressNot(); return; }
+  }
+
+  // ── Build HTML ─────────────────────────────────────────────────────────────
+  function buildCalcHTML() {
+    return `
+<div class="calc-wrapper">
+  <!-- Base selector -->
+  <div class="calc-base-selector">
+    <button class="base-sel-btn" data-base="16" onclick="calcSwitchBase(16)">HEX</button>
+    <button class="base-sel-btn" data-base="10" onclick="calcSwitchBase(10)">DEC</button>
+    <button class="base-sel-btn" data-base="8"  onclick="calcSwitchBase(8)">OCT</button>
+    <button class="base-sel-btn" data-base="2"  onclick="calcSwitchBase(2)">BIN</button>
+  </div>
+
+  <!-- Display -->
+  <div class="calc-display">
+    <div class="calc-expr" id="calc-expr-display"></div>
+    <div class="calc-main-val" id="calc-main-val">0</div>
+    <div class="calc-bases">
+      <div class="calc-base-row" id="calc-base-hex">
+        <span class="calc-base-label">HEX</span>
+        <span class="calc-base-val" id="calc-hex-val">0</span>
+      </div>
+      <div class="calc-base-row" id="calc-base-dec">
+        <span class="calc-base-label">DEC</span>
+        <span class="calc-base-val" id="calc-dec-val">0</span>
+      </div>
+      <div class="calc-base-row" id="calc-base-bin">
+        <span class="calc-base-label">BIN</span>
+        <span class="calc-base-val" id="calc-bin-val">0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Keypad -->
+  <div class="calc-pad">
+    <!-- Row 1: RoL  D  E  F  Del -->
+    <button class="cb logic" onclick="calcRoL()">RoL</button>
+    <button class="cb hexdig" data-digit="D" onclick="calcDigit('D')">D</button>
+    <button class="cb hexdig" data-digit="E" onclick="calcDigit('E')">E</button>
+    <button class="cb hexdig" data-digit="F" onclick="calcDigit('F')">F</button>
+    <button class="cb del"   onclick="calcDelete()">Del</button>
+
+    <!-- Row 2: RoR  A  B  C  × -->
+    <button class="cb logic" onclick="calcRoR()">RoR</button>
+    <button class="cb hexdig" data-digit="A" onclick="calcDigit('A')">A</button>
+    <button class="cb hexdig" data-digit="B" onclick="calcDigit('B')">B</button>
+    <button class="cb hexdig" data-digit="C" onclick="calcDigit('C')">C</button>
+    <button class="cb clear"  onclick="calcClear()">✕</button>
+
+    <!-- Row 3: Not  7  8  9  ÷ -->
+    <button class="cb logic" onclick="calcNot()">Not</button>
+    <button class="cb digit" data-digit="7" onclick="calcDigit('7')">7</button>
+    <button class="cb digit" data-digit="8" onclick="calcDigit('8')">8</button>
+    <button class="cb digit" data-digit="9" onclick="calcDigit('9')">9</button>
+    <button class="cb op"   onclick="calcOp('/')">÷</button>
+
+    <!-- Row 4: Xor  4  5  6  − -->
+    <button class="cb logic" onclick="calcXor()">Xor</button>
+    <button class="cb digit" data-digit="4" onclick="calcDigit('4')">4</button>
+    <button class="cb digit" data-digit="5" onclick="calcDigit('5')">5</button>
+    <button class="cb digit" data-digit="6" onclick="calcDigit('6')">6</button>
+    <button class="cb op"   onclick="calcOp('-')">−</button>
+
+    <!-- Row 5: Or  1  2  3  + -->
+    <button class="cb logic" onclick="calcOr()">Or</button>
+    <button class="cb digit" data-digit="1" onclick="calcDigit('1')">1</button>
+    <button class="cb digit" data-digit="2" onclick="calcDigit('2')">2</button>
+    <button class="cb digit" data-digit="3" onclick="calcDigit('3')">3</button>
+    <button class="cb op"   onclick="calcOp('+')">+</button>
+
+    <!-- Row 6: And  0 (wide)  +/-  = -->
+    <button class="cb logic" onclick="calcAnd()">And</button>
+    <button class="cb digit zero" data-digit="0" onclick="calcDigit('0')">0</button>
+    <button class="cb sign" onclick="calcSign()">+/−</button>
+    <button class="cb eq"   onclick="calcEquals()">=</button>
+  </div>
+
+  <p class="calc-hint">Keyboard: 0–9 A–F + − * / Enter Backspace Esc ~(NOT)</p>
+</div>
+`;
+  }
+
+  // ── Public API (called from inline HTML onclick) ───────────────────────────
+  window.calcDigit   = (d) => pressDigit(d);
+  window.calcOp      = (o) => pressOp(o);
+  window.calcEquals  = ()  => pressEquals();
+  window.calcDelete  = ()  => pressDelete();
+  window.calcClear   = ()  => pressClear();
+  window.calcSign    = ()  => pressSign();
+  window.calcNot     = ()  => pressNot();
+  window.calcRoL     = ()  => pressRoL();
+  window.calcRoR     = ()  => pressRoR();
+  window.calcAnd     = ()  => pressOp('and');
+  window.calcOr      = ()  => pressOp('or');
+  window.calcXor     = ()  => pressOp('xor');
+  window.calcSwitchBase = (b) => switchBase(b);
+
+  // ── Init ───────────────────────────────────────────────────────────────────
+  function init() {
+    const container = document.getElementById('tab-calc');
+    if (!container) return;
+    container.querySelector('.calc-auto-build').innerHTML = buildCalcHTML();
+    render();
+    document.addEventListener('keydown', handleKey);
+  }
+
+  // Wait for DOM ready
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    // If already loaded (script deferred), init on next tick after tab-calc HTML exists
+    setTimeout(init, 0);
+  }
+
+})();
+
+</script>
+</body>
+</html>
